@@ -90,10 +90,10 @@
 <body>
   <div class="card">
     <h1>表情挑戰小遊戲</h1>
-    <p class="sub">看準畫面上的表情，倒數結束時做出來！共 5 回合。</p>
+    <p class="sub">看準畫面上的表情，倒數結束時做出來！共 6 回合。</p>
 
     <div class="hud">
-      <div>回合：<span id="roundText">0 / 5</span></div>
+      <div>回合：<span id="roundText">0 / 6</span></div>
       <div>總分：<span id="scoreText">0</span></div>
     </div>
 
@@ -122,11 +122,13 @@
     import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
     const CHALLENGES = [
-      { id: "smile", name: "😄 微笑" },
+      { id: "gentleSmile", name: "🙂 微笑" },
+      { id: "bigLaugh", name: "😄 大笑" },
+      { id: "relaxedEyes", name: "😌 閉眼放鬆" },
       { id: "mouthOpen", name: "😮 張嘴" },
       { id: "browRaise", name: "🤨 挑眉" }
     ];
-    const TOTAL_ROUNDS = 5;
+    const TOTAL_ROUNDS = 6;
 
     const startBtn = document.getElementById("startBtn");
     const restartBtn = document.getElementById("restartBtn");
@@ -212,13 +214,26 @@
       }
 
       const bs = result.faceBlendshapes;
+      const smileVal = getBlendshapeScore(bs, ["mouthSmileLeft", "mouthSmileRight"]);
+      const jawVal = getBlendshapeScore(bs, ["jawOpen"]);
+      const blinkVal = getBlendshapeScore(bs, ["eyeBlinkLeft", "eyeBlinkRight"]);
+      const browVal = getBlendshapeScore(bs, ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"]);
+
       let raw = 0;
-      if (targetId === "smile") {
-        raw = getBlendshapeScore(bs, ["mouthSmileLeft", "mouthSmileRight"]);
+      if (targetId === "gentleSmile") {
+        // 嘴角微笑，但嘴巴不要張太開（避免變成大笑）
+        const openPenalty = Math.max(0, jawVal - 0.25) * 0.8;
+        raw = Math.max(0, smileVal - openPenalty);
+      } else if (targetId === "bigLaugh") {
+        // 微笑 + 張嘴笑
+        raw = smileVal * 0.6 + jawVal * 0.65;
+      } else if (targetId === "relaxedEyes") {
+        // 雙眼閉合 + 帶點放鬆微笑
+        raw = blinkVal * 0.8 + Math.min(smileVal, 0.5) * 0.25;
       } else if (targetId === "mouthOpen") {
-        raw = getBlendshapeScore(bs, ["jawOpen"]);
+        raw = jawVal;
       } else if (targetId === "browRaise") {
-        raw = getBlendshapeScore(bs, ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"]);
+        raw = browVal;
       }
 
       const normalized = Math.max(0, Math.min(1, (raw - 0.15) / 0.55));
@@ -280,10 +295,10 @@
       countdownText.textContent = "挑戰完成！";
       targetExpr.textContent = `總分 ${totalScore}`;
       let title = "表情新手";
-      if (totalScore >= 380) title = "百變表情大師";
-      else if (totalScore >= 240) title = "表情模仿高手";
-      else if (totalScore >= 120) title = "靈活表情玩家";
-      setStatus(`五回合結束！你的總分是 ${totalScore} 分，獲得稱號：「${title}」。`);
+      if (totalScore >= 450) title = "百變表情大師";
+      else if (totalScore >= 280) title = "表情模仿高手";
+      else if (totalScore >= 140) title = "靈活表情玩家";
+      setStatus(`六回合結束！你的總分是 ${totalScore} 分，獲得稱號：「${title}」。`);
     }
 
     function resetGame() {
@@ -325,4 +340,4 @@
     restartBtn.addEventListener("click", resetGame);
   </script>
 </body>
-</html>
+</html>s
