@@ -2,342 +2,822 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>表情挑戰小遊戲</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>手勢對決挑戰（戰鬥＋積分版）</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; }
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
-      min-height: 100vh;
-      background: #131826;
-      color: #f4f6fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding: 16px;
+      padding: 14px;
     }
-    .card {
+
+    .app {
       width: 100%;
-      max-width: 540px;
-      background: #1d253b;
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    .sub { margin: 0 0 14px; font-size: 0.9rem; color: #b9c3de; }
-    .hud {
+
+    .card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .top-bar {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
-      background: #131826;
-      padding: 10px 14px;
-      border-radius: 12px;
-      margin-bottom: 12px;
+      align-items: center;
+      gap: 6px;
       font-weight: 700;
+      flex-wrap: wrap;
     }
-    .target-box {
-      text-align: center;
-      background: #283454;
-      border: 2px solid #5378e8;
+
+    .badge {
+      background: var(--panel-2);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .hp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .hp-box {
+      background: rgba(15, 23, 42, 0.65);
       border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 12px;
+      padding: 10px 12px;
     }
-    .target-label { font-size: 0.9rem; color: #c8d4f5; }
-    .target-expr { font-size: 1.8rem; font-weight: 800; margin: 4px 0; color: #ffd166; }
-    .countdown { font-size: 1.1rem; color: #7ce0c3; min-height: 1.4em; }
-    .stage {
+
+    .hp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 12px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+      background: var(--good);
+    }
+
+    .challenge-box {
+      text-align: center;
+      padding: 10px 8px;
+    }
+
+    .emoji-target {
+      font-size: 56px;
+      line-height: 1.15;
+      margin: 4px 0;
+    }
+
+    .prompt-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .prompt-tip {
+      color: var(--muted);
+      font-size: 14px;
+      min-height: 20px;
+    }
+
+    .meter-wrap {
+      margin-top: 10px;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      height: 14px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+      transition: width 0.12s linear;
+    }
+
+    .video-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #0d111c;
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
-      margin-bottom: 12px;
+      background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
+
     video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       transform: scaleX(-1);
+      display: block;
     }
-    .status {
-      background: #131826;
-      border-radius: 12px;
-      padding: 12px;
-      min-height: 54px;
-      line-height: 1.5;
-      margin-bottom: 14px;
-      font-size: 0.95rem;
+
+    .round-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      gap: 6px;
+      backdrop-filter: blur(4px);
     }
-    .controls { display: flex; gap: 10px; }
+
+    .round-banner.show {
+      display: flex;
+    }
+
+    .banner-result {
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .banner-sub {
+      font-size: 15px;
+      color: #e2e8f0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
     button {
       flex: 1;
-      padding: 12px 16px;
-      font-size: 1rem;
-      font-weight: 700;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 800;
       cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
     }
-    #startBtn { background: #4f7cff; color: #fff; }
-    #startBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-    #restartBtn { background: #2c3754; color: #e6ecff; }
-    .privacy { font-size: 0.8rem; color: #96a3c7; margin-top: 10px; text-align: center; }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .status-line {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .outcome-tag {
+      font-size: 32px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .win { color: var(--good); }
+    .lose { color: var(--bad); }
+
+    .summary-stats {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 14px 0 18px;
+      font-size: 15px;
+      line-height: 1.75;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>表情挑戰小遊戲</h1>
-    <p class="sub">看準畫面上的表情，倒數結束時做出來！共 6 回合。</p>
+  <div class="app">
+    <div class="card">
+      <div class="top-bar">
+        <span class="badge" id="roundBadge">回合 0 / 6</span>
+        <span class="badge" id="scoreBadge">積分 0</span>
+        <span class="badge" id="bestBadge">最高 0</span>
+        <span class="badge" id="timerBadge">5.0s</span>
+      </div>
 
-    <div class="hud">
-      <div>回合：<span id="roundText">0 / 6</span></div>
-      <div>總分：<span id="scoreText">0</span></div>
+      <div class="hp-grid">
+        <div class="hp-box">
+          <div class="hp-label">
+            <span>玩家 HP</span>
+            <span id="playerHpText">100</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill" id="playerHpBar"></div>
+          </div>
+        </div>
+
+        <div class="hp-box">
+          <div class="hp-label">
+            <span>對手 HP</span>
+            <span id="enemyHpText">100</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill" id="enemyHpBar"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="target-box">
-      <div class="target-label">本回合目標表情</div>
-      <div class="target-expr" id="targetExpr">準備開始</div>
-      <div class="countdown" id="countdownText"></div>
+    <div class="card challenge-box">
+      <div class="emoji-target" id="targetEmoji">✋</div>
+      <div class="prompt-title" id="targetName">準備開始 6 回合手勢戰鬥</div>
+      <div class="prompt-tip" id="targetTip">把單手舉到鏡頭前比出指定手勢，達標攻擊並拿積分！</div>
+
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span>手勢匹配度</span>
+          <span id="matchPercent">0%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="matchBar"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="stage">
+    <div class="video-wrap">
       <video id="webcam" autoplay playsinline muted></video>
-    </div>
-
-    <div class="status" id="statusBox">
-      按下「開始」後會開啟攝影機。影像僅在你的瀏覽器內即時辨識，不會儲存或上傳。
+      <div class="round-banner" id="roundBanner">
+        <div class="banner-result" id="bannerTitle">攻擊命中！</div>
+        <div class="banner-sub" id="bannerDetail">對對手造成 20 點傷害・+100 分</div>
+      </div>
     </div>
 
     <div class="controls">
-      <button id="startBtn">開始</button>
-      <button id="restartBtn">重新開始</button>
+      <button class="btn-primary" id="startBtn">開始戰鬥</button>
+      <button class="btn-secondary" id="restartBtn" disabled>重新開局</button>
     </div>
-    <div class="privacy">隱私說明：影像只在瀏覽器端處理，不儲存、不上傳。</div>
+
+    <div class="status-line" id="statusLine">正在準備手勢辨識模組...</div>
+  </div>
+
+  <div class="modal-overlay" id="endModal">
+    <div class="modal-card">
+      <div class="outcome-tag" id="outcomeTitle">戰鬥勝利！</div>
+      <div id="outcomeReason">你成功擊敗了對手！</div>
+      <div class="summary-stats" id="summaryStats"></div>
+      <button class="btn-primary" id="playAgainBtn" style="width: 100%;">再戰一次</button>
+    </div>
   </div>
 
   <script type="module">
-    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import {
+      HandLandmarker,
+      FilesetResolver
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-    const CHALLENGES = [
-      { id: "gentleSmile", name: "🙂 微笑" },
-      { id: "bigLaugh", name: "😄 大笑" },
-      { id: "relaxedEyes", name: "😌 閉眼放鬆" },
-      { id: "mouthOpen", name: "😮 張嘴" },
-      { id: "browRaise", name: "🤨 挑眉" }
-    ];
     const TOTAL_ROUNDS = 6;
+    const ROUND_SECONDS = 5.0;
+    const PASS_THRESHOLD = 0.72;
+    const ENEMY_COUNTER_DAMAGE = 20;
+    const BEST_SCORE_KEY = "gesture_battle_best_score_v1";
 
-    const startBtn = document.getElementById("startBtn");
-    const restartBtn = document.getElementById("restartBtn");
-    const video = document.getElementById("webcam");
-    const roundText = document.getElementById("roundText");
-    const scoreText = document.getElementById("scoreText");
-    const targetExpr = document.getElementById("targetExpr");
-    const countdownText = document.getElementById("countdownText");
-    const statusBox = document.getElementById("statusBox");
-
-    let faceLandmarker = null;
-    let stream = null;
-    let isPlaying = false;
-    let round = 0;
-    let totalScore = 0;
-    let currentTarget = null;
-    let roundTimer = null;
-
-    function setStatus(msg) {
-      statusBox.textContent = msg;
+    function dist(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      const dz = (a.z || 0) - (b.z || 0);
+      return Math.hypot(dx, dy, dz);
     }
 
-    async function initModel() {
-      if (faceLandmarker) return;
-      setStatus("正在載入臉部辨識模型，請稍候...");
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    // 判斷各手指伸直程度（0 ~ 1）
+    function getFingerStates(lm) {
+      const wrist = lm[0];
+      const palmSize = Math.max(dist(wrist, lm[9]), 0.05);
+
+      // 食指、中指、無名指、小指：指尖到掌根距離 vs PIP 關節到掌根距離
+      const fingerSpecs = [
+        { tip: 8, pip: 6 },
+        { tip: 12, pip: 10 },
+        { tip: 16, pip: 14 },
+        { tip: 20, pip: 18 }
+      ];
+
+      const extended = fingerSpecs.map(({ tip, pip }) => {
+        const dTip = dist(lm[tip], wrist) / palmSize;
+        const dPip = dist(lm[pip], wrist) / palmSize;
+        return clamp01((dTip - dPip * 0.95) * 2.2 + 0.5);
+      });
+
+      // 大拇指：指尖到食指掌指關節(5)與小指根部(17)距離
+      const thumbTipToIndexBase = dist(lm[4], lm[5]) / palmSize;
+      const thumbTipToPinkyBase = dist(lm[4], lm[17]) / palmSize;
+      const thumbExtended = clamp01((thumbTipToIndexBase + thumbTipToPinkyBase - 1.05) * 1.4);
+
+      const thumbUp = clamp01((lm[3].y - lm[4].y) / palmSize * 2.2 + 0.35) * thumbExtended;
+      const pinchDist = dist(lm[4], lm[8]) / palmSize;
+      const okPinch = clamp01(1 - pinchDist * 2.4);
+
+      return {
+        thumbExtended,
+        thumbUp,
+        index: extended[0],
+        middle: extended[1],
+        ring: extended[2],
+        pinky: extended[3],
+        okPinch
+      };
+    }
+
+    const CHALLENGES = [
+      {
+        id: "scissors",
+        emoji: "✌️",
+        name: "比出剪刀",
+        tip: "伸出食指與中指，無名指、小指與大拇指收起",
+        evalScore: (s) => {
+          const twoUp = (s.index + s.middle) * 0.5;
+          const othersFold = (1 - s.ring + (1 - s.pinky) + (1 - s.thumbExtended)) / 3;
+          return clamp01(twoUp * 0.65 + othersFold * 0.35);
+        }
+      },
+      {
+        id: "rock",
+        emoji: "✊",
+        name: "比出石頭",
+        tip: "五根手指握緊成拳頭",
+        evalScore: (s) => {
+          const allFold =
+            (1 - s.index + (1 - s.middle) + (1 - s.ring) + (1 - s.pinky) + (1 - s.thumbExtended)) / 5;
+          return clamp01(allFold);
+        }
+      },
+      {
+        id: "paper",
+        emoji: "🖐️",
+        name: "比出布",
+        tip: "五根手指完全張開伸直",
+        evalScore: (s) => {
+          const allOpen = (s.index + s.middle + s.ring + s.pinky + s.thumbExtended) / 5;
+          return clamp01(allOpen);
+        }
+      },
+      {
+        id: "thumbs_up",
+        emoji: "👍",
+        name: "比出讚",
+        tip: "大拇指朝上伸出，其餘四指握拳",
+        evalScore: (s) => {
+          const fourFold = (1 - s.index + (1 - s.middle) + (1 - s.ring) + (1 - s.pinky)) / 4;
+          return clamp01(s.thumbUp * 0.65 + fourFold * 0.35);
+        }
+      },
+      {
+        id: "point_up",
+        emoji: "☝️",
+        name: "單指指天",
+        tip: "只伸出食指向上，其餘手指收起",
+        evalScore: (s) => {
+          const othersFold = (1 - s.middle + (1 - s.ring) + (1 - s.pinky) + (1 - s.thumbExtended)) / 4;
+          return clamp01(s.index * 0.65 + othersFold * 0.35);
+        }
+      },
+      {
+        id: "ok_sign",
+        emoji: "👌",
+        name: "比出 OK",
+        tip: "拇指與食指捏成圈，中指、無名指、小指伸直",
+        evalScore: (s) => {
+          const threeOpen = (s.middle + s.ring + s.pinky) / 3;
+          return clamp01(s.okPinch * 0.6 + threeOpen * 0.4);
+        }
+      }
+    ];
+
+    const videoEl = document.getElementById("webcam");
+    const roundBadge = document.getElementById("roundBadge");
+    const scoreBadge = document.getElementById("scoreBadge");
+    const bestBadge = document.getElementById("bestBadge");
+    const timerBadge = document.getElementById("timerBadge");
+    const playerHpText = document.getElementById("playerHpText");
+    const enemyHpText = document.getElementById("enemyHpText");
+    const playerHpBar = document.getElementById("playerHpBar");
+    const enemyHpBar = document.getElementById("enemyHpBar");
+    const targetEmoji = document.getElementById("targetEmoji");
+    const targetName = document.getElementById("targetName");
+    const targetTip = document.getElementById("targetTip");
+    const matchPercent = document.getElementById("matchPercent");
+    const matchBar = document.getElementById("matchBar");
+    const roundBanner = document.getElementById("roundBanner");
+    const bannerTitle = document.getElementById("bannerTitle");
+    const bannerDetail = document.getElementById("bannerDetail");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const statusLine = document.getElementById("statusLine");
+    const endModal = document.getElementById("endModal");
+    const outcomeTitle = document.getElementById("outcomeTitle");
+    const outcomeReason = document.getElementById("outcomeReason");
+    const summaryStats = document.getElementById("summaryStats");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    let handLandmarker = null;
+    let stream = null;
+    let rafId = null;
+
+    let playerHp = 100;
+    let enemyHp = 100;
+    let currentRound = 0;
+    let roundQueue = [];
+    let currentChallenge = null;
+    let roundStartTime = 0;
+    let roundPassed = false;
+    let peakScoreInRound = 0;
+    let combo = 0;
+    let scorePoints = 0;
+    let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    let winsCount = 0;
+    let lossesCount = 0;
+    let totalDamageDealt = 0;
+    let phase = "idle";
+    let bannerTimer = null;
+
+    bestBadge.textContent = `最高 ${bestScore}`;
+
+    function syncScoreUi() {
+      scoreBadge.textContent = `積分 ${scorePoints}`;
+      if (scorePoints > bestScore) {
+        bestScore = scorePoints;
+        localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+      }
+      bestBadge.textContent = `最高 ${bestScore}`;
+    }
+
+    function setHpBar(el, textEl, hp) {
+      const clamped = Math.max(0, Math.min(100, Math.round(hp)));
+      textEl.textContent = clamped;
+      el.style.width = `${clamped}%`;
+      if (clamped > 55) {
+        el.style.backgroundColor = "var(--good)";
+      } else if (clamped > 25) {
+        el.style.backgroundColor = "var(--warn)";
+      } else {
+        el.style.backgroundColor = "var(--bad)";
+      }
+    }
+
+    function shuffleChallenges() {
+      const copy = [...CHALLENGES];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, TOTAL_ROUNDS);
+    }
+
+    async function initMediaPipe() {
       const vision = await FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
       );
-      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
           delegate: "GPU"
         },
         runningMode: "VIDEO",
-        outputFaceBlendshapes: true,
-        numFaces: 1
+        numHands: 1
+      });
+      statusLine.textContent = "手勢辨識模組已就緒，按「開始戰鬥」即可遊玩";
+    }
+
+    async function initCamera() {
+      if (stream) return;
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      videoEl.srcObject = stream;
+      await videoEl.play();
+    }
+
+    function resetMatchState() {
+      clearTimeout(bannerTimer);
+      roundBanner.classList.remove("show");
+      endModal.classList.remove("show");
+
+      playerHp = 100;
+      enemyHp = 100;
+      currentRound = 0;
+      combo = 0;
+      scorePoints = 0;
+      winsCount = 0;
+      lossesCount = 0;
+      totalDamageDealt = 0;
+      roundQueue = shuffleChallenges();
+
+      setHpBar(playerHpBar, playerHpText, playerHp);
+      setHpBar(enemyHpBar, enemyHpText, enemyHp);
+      syncScoreUi();
+      roundBadge.textContent = `回合 0 / ${TOTAL_ROUNDS}`;
+      timerBadge.textContent = `${ROUND_SECONDS.toFixed(1)}s`;
+      updateMeter(0);
+    }
+
+    function updateMeter(score) {
+      const pct = Math.round(clamp01(score) * 100);
+      matchPercent.textContent = `${pct}%`;
+      matchBar.style.width = `${pct}%`;
+    }
+
+    function startNextRound() {
+      if (playerHp <= 0 || enemyHp <= 0 || currentRound >= TOTAL_ROUNDS) {
+        finishMatch();
+        return;
+      }
+
+      currentRound += 1;
+      currentChallenge = roundQueue[currentRound - 1];
+      roundPassed = false;
+      peakScoreInRound = 0;
+      roundStartTime = performance.now();
+      phase = "playing";
+
+      roundBadge.textContent = `回合 ${currentRound} / ${TOTAL_ROUNDS}`;
+      targetEmoji.textContent = currentChallenge.emoji;
+      targetName.textContent = currentChallenge.name;
+      targetTip.textContent = currentChallenge.tip;
+      updateMeter(0);
+      statusLine.textContent = `第 ${currentRound} 回合：比出「${currentChallenge.name}」攻擊對手！`;
+    }
+
+    function showRoundBanner(title, detail, isGood, nextAction) {
+      phase = "banner";
+      bannerTitle.textContent = title;
+      bannerTitle.className = `banner-result ${isGood ? "win" : "lose"}`;
+      bannerDetail.textContent = detail;
+      roundBanner.classList.add("show");
+
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        roundBanner.classList.remove("show");
+        nextAction();
+      }, 1350);
+    }
+
+    function handleRoundSuccess(score, remainSec) {
+      if (roundPassed || phase !== "playing") return;
+      roundPassed = true;
+      combo += 1;
+      winsCount += 1;
+
+      const isCrit = score >= 0.88 || combo >= 2;
+      const damage = isCrit ? 30 : 20;
+      const speedBonus = Math.round(remainSec * 15);
+      const gainedPoints = 100 + (isCrit ? 50 : 0) + speedBonus;
+
+      enemyHp = Math.max(0, enemyHp - damage);
+      totalDamageDealt += damage;
+      scorePoints += gainedPoints;
+      setHpBar(enemyHpBar, enemyHpText, enemyHp);
+      syncScoreUi();
+
+      const title = isCrit ? `暴擊命中！-${damage} HP` : `攻擊成功！-${damage} HP`;
+      const detail = `+${gainedPoints} 分（匹配 ${Math.round(score * 100)}%，連擊 x${combo}）`;
+
+      showRoundBanner(title, detail, true, () => {
+        if (enemyHp <= 0 || currentRound >= TOTAL_ROUNDS) {
+          finishMatch();
+        } else {
+          startNextRound();
+        }
       });
     }
 
-    async function startCamera() {
-      if (stream) return true;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-        video.srcObject = stream;
-        await new Promise((resolve) => {
-          video.onloadedmetadata = () => resolve();
-        });
-        await video.play();
-        return true;
-      } catch (err) {
-        setStatus(
-          "無法開啟攝影機或權限被拒絕。請點選瀏覽器網址列左側的圖示，將「攝影機」改為「允許」後再重新整理或按「開始」。"
-        );
-        return false;
-      }
-    }
+    function handleRoundFail() {
+      if (roundPassed || phase !== "playing") return;
+      roundPassed = true;
+      combo = 0;
+      lossesCount += 1;
 
-    function getBlendshapeScore(blendshapes, names) {
-      if (!blendshapes || !blendshapes.length) return 0;
-      const map = new Map(blendshapes[0].categories.map((c) => [c.categoryName, c.score]));
-      let sum = 0;
-      let count = 0;
-      for (const n of names) {
-        if (map.has(n)) {
-          sum += map.get(n);
-          count += 1;
-        }
-      }
-      return count ? sum / count : 0;
-    }
+      playerHp = Math.max(0, playerHp - ENEMY_COUNTER_DAMAGE);
+      setHpBar(playerHpBar, playerHpText, playerHp);
 
-    function evaluateExpression(targetId) {
-      if (!faceLandmarker || video.readyState < 2) {
-        return { detected: false, score: 0, raw: 0 };
-      }
-      const nowMs = performance.now();
-      const result = faceLandmarker.detectForVideo(video, nowMs);
-      if (!result.faceLandmarks || result.faceLandmarks.length === 0) {
-        return { detected: false, score: 0, raw: 0 };
-      }
-
-      const bs = result.faceBlendshapes;
-      const smileVal = getBlendshapeScore(bs, ["mouthSmileLeft", "mouthSmileRight"]);
-      const jawVal = getBlendshapeScore(bs, ["jawOpen"]);
-      const blinkVal = getBlendshapeScore(bs, ["eyeBlinkLeft", "eyeBlinkRight"]);
-      const browVal = getBlendshapeScore(bs, ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"]);
-
-      let raw = 0;
-      if (targetId === "gentleSmile") {
-        // 嘴角微笑，但嘴巴不要張太開（避免變成大笑）
-        const openPenalty = Math.max(0, jawVal - 0.25) * 0.8;
-        raw = Math.max(0, smileVal - openPenalty);
-      } else if (targetId === "bigLaugh") {
-        // 微笑 + 張嘴笑
-        raw = smileVal * 0.6 + jawVal * 0.65;
-      } else if (targetId === "relaxedEyes") {
-        // 雙眼閉合 + 帶點放鬆微笑
-        raw = blinkVal * 0.8 + Math.min(smileVal, 0.5) * 0.25;
-      } else if (targetId === "mouthOpen") {
-        raw = jawVal;
-      } else if (targetId === "browRaise") {
-        raw = browVal;
-      }
-
-      const normalized = Math.max(0, Math.min(1, (raw - 0.15) / 0.55));
-      const score = Math.round(normalized * 100);
-      return { detected: true, score, raw };
-    }
-
-    function pickNextTarget() {
-      const pool = CHALLENGES.filter((c) => !currentTarget || c.id !== currentTarget.id);
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function runRound() {
-      if (!isPlaying) return;
-      round += 1;
-      if (round > TOTAL_ROUNDS) {
-        finishGame();
-        return;
-      }
-
-      roundText.textContent = `${round} / ${TOTAL_ROUNDS}`;
-      currentTarget = pickNextTarget();
-      targetExpr.textContent = currentTarget.name;
-      setStatus(`請準備做出「${currentTarget.name}」，倒數結束時辨識！`);
-
-      let left = 3;
-      countdownText.textContent = `倒數 ${left} 秒...`;
-
-      roundTimer = setInterval(() => {
-        left -= 1;
-        if (left > 0) {
-          countdownText.textContent = `倒數 ${left} 秒...`;
-        } else {
-          clearInterval(roundTimer);
-          countdownText.textContent = "辨識中！";
-
-          const outcome = evaluateExpression(currentTarget.id);
-          if (!outcome.detected) {
-            setStatus("沒偵測到臉部，請靠近鏡頭並調整光線，本回合不計分。");
-          } else if (outcome.score < 15) {
-            setStatus(`表情還不夠明顯（相似度 ${outcome.score}%），本回合得 0 分。`);
+      showRoundBanner(
+        `防守失敗！玩家 -${ENEMY_COUNTER_DAMAGE} HP`,
+        `最高匹配 ${Math.round(peakScoreInRound * 100)}%，未獲得積分`,
+        false,
+        () => {
+          if (playerHp <= 0 || currentRound >= TOTAL_ROUNDS) {
+            finishMatch();
           } else {
-            totalScore += outcome.score;
-            scoreText.textContent = String(totalScore);
-            const comment = outcome.score >= 75 ? "太像了！" : outcome.score >= 45 ? "不錯喔！" : "有抓到感覺！";
-            setStatus(`${comment} 本回合得分：+${outcome.score} 分（相似度 ${outcome.score}%）。`);
+            startNextRound();
           }
-
-          setTimeout(() => {
-            if (isPlaying) runRound();
-          }, 1800);
         }
-      }, 1000);
+      );
     }
 
-    function finishGame() {
-      isPlaying = false;
-      startBtn.disabled = false;
-      countdownText.textContent = "挑戰完成！";
-      targetExpr.textContent = `總分 ${totalScore}`;
-      let title = "表情新手";
-      if (totalScore >= 450) title = "百變表情大師";
-      else if (totalScore >= 280) title = "表情模仿高手";
-      else if (totalScore >= 140) title = "靈活表情玩家";
-      setStatus(`六回合結束！你的總分是 ${totalScore} 分，獲得稱號：「${title}」。`);
-    }
+    function finishMatch() {
+      phase = "ended";
+      clearTimeout(bannerTimer);
+      roundBanner.classList.remove("show");
 
-    function resetGame() {
-      clearInterval(roundTimer);
-      isPlaying = false;
-      round = 0;
-      totalScore = 0;
-      currentTarget = null;
-      roundText.textContent = `0 / ${TOTAL_ROUNDS}`;
-      scoreText.textContent = "0";
-      targetExpr.textContent = "準備開始";
-      countdownText.textContent = "";
-      startBtn.disabled = false;
-      setStatus("已重置。按下「開始」即可重新挑戰！");
-    }
+      let playerWon = false;
+      let reason = "";
 
-    startBtn.addEventListener("click", async () => {
-      if (isPlaying) return;
-      startBtn.disabled = true;
-      const camOk = await startCamera();
-      if (!camOk) {
-        startBtn.disabled = false;
-        return;
+      if (enemyHp <= 0 && playerHp > 0) {
+        playerWon = true;
+        reason = "對手 HP 歸零，你提前拿下勝利！";
+      } else if (playerHp <= 0 && enemyHp > 0) {
+        playerWon = false;
+        reason = "你的 HP 先歸零了，下次再調整手勢動作！";
+      } else if (playerHp > enemyHp) {
+        playerWon = true;
+        reason = "6 回合結束，你的剩餘血量高於對手！";
+      } else if (playerHp < enemyHp) {
+        playerWon = false;
+        reason = "6 回合結束，對手剩餘血量比你高！";
+      } else {
+        playerWon = scorePoints >= 300;
+        reason = playerWon
+          ? "雙方血量平手，依本局積分判定你獲勝！"
+          : "雙方血量平手，這局判定落敗，再戰一場！";
       }
+
+      outcomeTitle.textContent = playerWon ? "戰鬥勝利！" : "戰鬥落敗！";
+      outcomeTitle.className = `outcome-tag ${playerWon ? "win" : "lose"}`;
+      outcomeReason.textContent = reason;
+      summaryStats.innerHTML = `
+        本局積分：<strong>${scorePoints}</strong>（最高紀錄：<strong>${bestScore}</strong>）<br />
+        過關回合：<strong>${winsCount} / ${currentRound}</strong><br />
+        累計造成傷害：<strong>${totalDamageDealt} HP</strong><br />
+        最終血量：玩家 <strong>${playerHp}</strong> vs 對手 <strong>${enemyHp}</strong>
+      `;
+      endModal.classList.add("show");
+      statusLine.textContent = playerWon ? "恭喜獲勝！" : "挑戰結束，按「再戰一次」重新開始";
+    }
+
+    function detectLoop(now) {
+      rafId = requestAnimationFrame(detectLoop);
+
+      if (
+        handLandmarker &&
+        videoEl.readyState >= 2 &&
+        phase === "playing" &&
+        currentChallenge
+      ) {
+        const elapsedSec = (now - roundStartTime) / 1000;
+        const remainSec = Math.max(0, ROUND_SECONDS - elapsedSec);
+        timerBadge.textContent = `${remainSec.toFixed(1)}s`;
+
+        const results = handLandmarker.detectForVideo(videoEl, now);
+        const hands = results.landmarks;
+
+        if (hands && hands.length > 0) {
+          const states = getFingerStates(hands[0]);
+          const score = currentChallenge.evalScore(states);
+          if (score > peakScoreInRound) peakScoreInRound = score;
+          updateMeter(score);
+
+          if (score >= PASS_THRESHOLD) {
+            handleRoundSuccess(score, remainSec);
+            return;
+          }
+        } else {
+          updateMeter(0);
+        }
+
+        if (remainSec <= 0) {
+          handleRoundFail();
+        }
+      }
+    }
+
+    async function beginGame() {
       try {
-        await initModel();
-      } catch (e) {
-        setStatus("模型載入失敗，請確認網路連線後再試一次。");
+        startBtn.disabled = true;
+        restartBtn.disabled = false;
+        statusLine.textContent = "正在開啟攝影機...";
+        await initCamera();
+        if (!handLandmarker) {
+          statusLine.textContent = "正在載入手勢辨識模型...";
+          await initMediaPipe();
+        }
+        resetMatchState();
+        startNextRound();
+        if (!rafId) {
+          rafId = requestAnimationFrame(detectLoop);
+        }
+      } catch (err) {
         startBtn.disabled = false;
-        return;
+        statusLine.textContent = `無法啟動攝影機或辨識：${err.message || err}`;
       }
-      round = 0;
-      totalScore = 0;
-      scoreText.textContent = "0";
-      isPlaying = true;
-      runRound();
+    }
+
+    startBtn.addEventListener("click", beginGame);
+    restartBtn.addEventListener("click", () => {
+      if (phase === "idle") return;
+      resetMatchState();
+      startNextRound();
+    });
+    playAgainBtn.addEventListener("click", () => {
+      resetMatchState();
+      startNextRound();
     });
 
-    restartBtn.addEventListener("click", resetGame);
+    initMediaPipe().catch((err) => {
+      statusLine.textContent = `模型載入提示：${err.message || err}`;
+    });
   </script>
 </body>
-</html>s
+</html>
